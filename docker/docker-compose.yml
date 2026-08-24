@@ -1,0 +1,73 @@
+# ============================================================
+# OpenSandbox Server + MongoDB - 本地 Docker 部署（Windows 10/11 + Docker Desktop）
+#
+# 启动：    docker compose up -d
+# 停止：    docker compose down
+# 查看日志：docker compose logs -f opensandbox-server mongodb
+# OpenSandbox 健康检查：http://127.0.0.1:8100/health  ->  {"status":"healthy"}
+#
+# 说明：
+#   - 服务端通过挂载 docker.sock 调用本机 Docker 引擎来创建/销毁沙箱容器
+#   - 配置来自同目录的 opensandbox.toml（改完配置后 docker compose restart）
+#   - 沙箱状态数据保存在命名卷 opensandbox-data（/root/.opensandbox）
+#   - MongoDB 数据保存在命名卷 mongodb-data（/data/db）
+#   - Agent 在宿主机运行时通过 localhost:27017 连接 MongoDB
+#   - 本地开发未配置 api_key，故设置 OPENSANDBOX_INSECURE_SERVER=YES
+#     若需对外暴露服务，请在 opensandbox.toml 中配置 [server] api_key
+# ============================================================
+
+services:
+  # 一次性构建任务：为 OpenSandbox 准备已预装 Python 依赖的项目镜像。
+  # 修改 Dockerfile/requirements 后使用 docker compose up -d --build。
+  sandbox-image:
+    build:
+      context: ./sandbox-image
+    image: erp-openclaw-sandbox:v1
+    entrypoint: ["/bin/true"]
+    restart: "no"
+
+  mongodb:
+    image: mongo:7.0
+    container_name: openclaw-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: 123456
+      MONGO_INITDB_DATABASE: langchain_db
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" | grep 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  opensandbox-server:
+    image: opensandbox/server:latest
+    container_name: opensandbox-server
+    restart: unless-stopped
+    depends_on:
+      sandbox-image:
+        condition: service_completed_successfully
+    ports:
+      - "8100:8090"          # 宿主机 8100 → 容器内 OpenSandbox 8090
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # 复用宿主 Docker 引擎
+      - ./opensandbox.toml:/etc/opensandbox/config.toml:ro   # 服务端配置
+      - opensandbox-data:/root/.opensandbox                 # sqlite 状态持久化
+    environment:
+      - SANDBOX_CONFIG_PATH=/etc/opensandbox/config.toml
+      - OPENSANDBOX_INSECURE_SERVER=YES   # 未配置 api_key 时的风险确认（本地开发）
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  mongodb-data:
+  opensandbox-data:
