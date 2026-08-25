@@ -26,9 +26,9 @@
 | 身份认证 | MongoDB 用户、注册/登录、JWT、当前用户解析 | `src/api_view/auth_service.py`、`api/auth.py` | 通过 |
 | 会话隔离 | thread 所有权校验，禁止跨用户读取/恢复/删除 | `src/api_view/agent_loader.py`、`api/chat.py`、`api/history.py` | 通过 |
 | 流式对话 | SSE token、工具参数、工具结果、中断、done/error | `src/api_view/api/chat.py` | 通过 |
-| 主 Agent | 读取偏好、协调订单与分析子 Agent、工具限流和摘要 | `src/agent/main_agent.py`、`memory/prompts.py` | 通过 |
+| 主 Agent | 读取偏好、协调订单与分析子 Agent、工具限流和摘要 | `src/agent/graphs/main_agent.py`、`memory/prompts.py` | 通过 |
 | 订单子 Agent | 创建、修改、查询；缺字段时中断；写入前人工审批 | `subagents/configs/procurement_order.yaml`、`tools/hitl_tools.py` | 通过（拒绝分支实测） |
-| 异步分析 Agent | 后台启动、状态查询、更新、取消、结果收集 | `src/agent/async_analyst.py`、Agent Protocol 2024 | 启动/运行/结果通过 |
+| 异步分析 Agent | 后台启动、状态查询、更新、取消、结果收集 | `src/agent/graphs/async_analyst.py`、Agent Protocol 2024 | 启动/运行/结果通过 |
 | ERP MCP | 供应商、零件、库存预警、订单工具 | `src/mcp_server/tools/` | 8 个工具加载，读操作通过 |
 | 图表 MCP | ModelScope 图表/地图/表格工具 | `tools/mcp_client.py`、`chart_generator.py` | 27 个工具加载，异步任务生成图表通过 |
 | 外部搜索 | 智谱搜狗 Web Search | `src/agent/tools/web_search.py` | 通过 |

@@ -10,8 +10,8 @@
 
 1. 本文的“系统全景”和“六条核心调用链”，先建立全局心智模型。
 2. `src/api_view/agent_loader.py`，理解 Web 请求如何获得当前用户的 Agent 和沙箱。
-3. `src/agent/main_agent.py`，理解主 Agent、同步子 Agent、Middleware、Store 和沙箱如何组装。
-4. `src/agent/middlewares/user_async_subagents.py` 与 `src/agent/async_analyst.py`，理解异步分析闭环。
+3. `src/agent/graphs/main_agent.py`，理解主 Agent、同步子 Agent、Middleware、Store 和沙箱如何组装。
+4. `src/agent/middlewares/user_async_subagents.py` 与 `src/agent/graphs/async_analyst.py`，理解异步分析闭环。
 5. `src/agent/backends/`，理解本项目最核心的用户级 OpenSandbox 机制。
 6. `src/mcp_server/`，理解 Agent 如何访问 Java ERP。
 7. `src/api_view/api/chat.py` 与 `frontend/src/api/chat.js`，从后端到浏览器追踪 SSE 事件。
@@ -143,21 +143,23 @@ procurepilot/
 │
 ├── scripts/
 │   ├── generate_report.py
-│   └── run_benchmark.py
+│   ├── run_benchmark.py
+│   ├── run_agent_smoke.py
+│   └── run_mcp_smoke.py
 │
 ├── src/
 │   ├── agent/
 │   │   ├── __init__.py
-│   │   ├── async_analyst.py
-│   │   ├── async_sandbox_claims.py
-│   │   ├── config.py
-│   │   ├── env_utils.py
-│   │   ├── log_utils.py
-│   │   ├── main_agent.py
-│   │   ├── mcp_tools_bean.py
-│   │   ├── middleware_config.py
-│   │   ├── sandbox_manager.py
-│   │   ├── schema.py
+│   │   ├── core/
+│   │   │   ├── __init__.py
+│   │   │   ├── async_sandbox_claims.py
+│   │   │   ├── config.py
+│   │   │   ├── env_utils.py
+│   │   │   └── schema.py
+│   │   ├── graphs/
+│   │   │   ├── __init__.py
+│   │   │   ├── async_analyst.py
+│   │   │   └── main_agent.py
 │   │   ├── backends/
 │   │   │   ├── __init__.py
 │   │   │   ├── custom_opensandbox.py
@@ -172,6 +174,7 @@ procurepilot/
 │   │   ├── middlewares/
 │   │   │   ├── __init__.py
 │   │   │   ├── context_injection.py
+│   │   │   ├── factories.py
 │   │   │   ├── memory_update.py
 │   │   │   ├── sandbox_breaker.py
 │   │   │   ├── sandbox_health.py
@@ -243,22 +246,16 @@ procurepilot/
 │   │           ├── SKILL.md
 │   │           ├── _meta.json
 │   │           └── scrape_page.py
-│   │
-│   └── test/
-│       ├── __init__.py
-│       ├── agent_test.py
-│       ├── test_all_tools.py
-│       ├── test_async_sandbox_binding.py
-│       ├── test_mcp.py
-│       ├── test_mongodb_store_namespace.py
-│       ├── test_sandbox_prebuilt_environment.py
-│       └── test_user_skill_isolation.py
-│
 └── tests/
     ├── conftest.py
+    ├── test_all_tools.py
+    ├── test_async_sandbox_binding.py
     ├── test_auth_isolation.py
     ├── test_mcp_integration.py
-    └── test_sse_stream.py
+    ├── test_mongodb_store_namespace.py
+    ├── test_sandbox_prebuilt_environment.py
+    ├── test_sse_stream.py
+    └── test_user_skill_isolation.py
 ```
 
 ## 4. 六条核心调用链
@@ -403,11 +400,11 @@ ensure_sandbox_for_user(user_id)
 | `uv.lock` | uv 的完整可复现依赖锁 | 不手工修改，由 `uv lock`/`uv sync` 维护 |
 | `requirements.txt` | pip 安装依赖快照 | 标准虚拟环境安装路径；版本应与 pyproject/uv.lock 协调 |
 | `pytest.ini` | pytest 发现范围和 marker 声明 | 默认只跑离线测试；`integration` 需要外部服务，`live` 还需要真实模型服务 |
-| `langgraph.json` | Agent Protocol graph 注册 | 把 `procurement_analyst_async` 指向 `async_analyst.py:create_procurement_analyst` |
+| `langgraph.json` | Agent Protocol graph 注册 | 把 `procurement_analyst_async` 指向 `graphs/async_analyst.py:create_procurement_analyst` |
 | `start_web.py` | Windows/本地一键启动器 | 启动顺序、健康等待、日志转发和 Ctrl+C 清理 |
 | `motorparts_db.sql` | Java ERP 的 MySQL 示例结构与数据 | 包含 `customer`、`inventory`、`logistics`、`order_detail`、`part`、`purchase_order`、`supplier`、`user` 八张表 |
 
-真实 `.env` 只存在于本地，绝不能写入文档、日志或提交。项目当前并非所有连接配置都统一读取环境变量；复习配置时需要同时看 `agent/config.py`、`api_view/web_config.py`、`mcp_server/server_config.py` 和 `tools/mcp_client.py`。
+真实 `.env` 只存在于本地，绝不能写入文档、日志或提交。项目当前并非所有连接配置都统一读取环境变量；复习配置时需要同时看 `agent/core/config.py`、`api_view/web_config.py`、`mcp_server/server_config.py` 和 `tools/mcp_client.py`。
 
 ## 6. `docker/`：基础设施与沙箱镜像
 
@@ -459,24 +456,22 @@ ensure_sandbox_for_user(user_id)
 
 ## 8. `src/agent/`：Agent 核心
 
-### 8.1 组装与配置
+### 8.1 Graph、核心配置与共享类型
 
 | 文件 | 作用 | 关键内容 |
 |---|---|---|
-| `main_agent.py` | 主 Agent Graph Factory | `PrecomputedContext`、`precompute_agent_context()`、`create_main_agent()` |
-| `async_analyst.py` | Agent Protocol 异步采购分析 graph 工厂 | 校验 sandbox claim、连接同一用户沙箱、创建任务目录、构建 analyst |
-| `async_sandbox_claims.py` | 异步沙箱绑定签名 | 6 小时 HS256 claim；绑定 `user_id + sandbox_id + task_id + purpose` |
-| `config.py` | 模型、Mongo Store/checkpointer、沙箱与路径常量 | MAIN/SUMMARY/FALLBACK 模型，OpenSandbox 客户端配置，MongoDBStore/MongoDBSaver |
-| `env_utils.py` | 从 `.env` 读取模型相关环境变量 | OpenAI、DeepSeek、智谱、MiniMax、阿里、K2、Daytona 等兼容配置 |
-| `middleware_config.py` | 子 Agent Middleware 工厂 | analyst 的摘要/调用限制；order 的模型/工具调用限制 |
-| `schema.py` | 运行时上下文、偏好、消息、会话和 SSE 类型 | `ProcurementContext` 是 Graph 的 context schema |
+| `graphs/main_agent.py` | 主 Agent Graph Factory | `PrecomputedContext`、`precompute_agent_context()`、`create_main_agent()` |
+| `graphs/async_analyst.py` | Agent Protocol 异步采购分析 graph 工厂 | 校验 sandbox claim、连接同一用户沙箱、创建任务目录、构建 analyst |
+| `core/async_sandbox_claims.py` | 异步沙箱绑定签名 | 6 小时 HS256 claim；绑定 `user_id + sandbox_id + task_id + purpose` |
+| `core/config.py` | 模型、Mongo Store/checkpointer、沙箱与路径常量 | MAIN/SUMMARY/FALLBACK 模型，OpenSandbox 客户端配置，MongoDBStore/MongoDBSaver |
+| `core/env_utils.py` | 从 `.env` 读取模型相关环境变量 | OpenAI、DeepSeek、智谱、MiniMax、阿里、K2、Daytona 等兼容配置 |
+| `middlewares/factories.py` | 子 Agent Middleware 工厂 | analyst 的摘要/调用限制；order 的模型/工具调用限制 |
+| `core/schema.py` | 运行时上下文、偏好、消息、会话和 SSE 类型 | `ProcurementContext` 是 Graph 的 context schema |
 | `memory/prompts.py` | 主 Agent 精简系统提示词 | 协调者角色、订单/分析路由、偏好文件和摘要要求 |
 | `memory/AGENTS.md` | 上传到沙箱的完整全局行为准则 | 委派模板、记忆规则、技能管理、安全边界和文件策略 |
-| `mcp_tools_bean.py` | 早期/辅助 Pydantic 工具参数模型 | 当前主链路没有直接导入，保留作 Schema 参考 |
-| `log_utils.py` | 独立 Logger 包装 | 当前主链路没有直接使用，主代码使用标准 `logging` |
-| `__init__.py`、`memory/__init__.py` | 包标记 | 无运行逻辑 |
+| `__init__.py`、`core/__init__.py`、`graphs/__init__.py`、`memory/__init__.py` | 包标记 | 无运行逻辑 |
 
-### 8.2 `main_agent.py` 的九个组装阶段
+### 8.2 `graphs/main_agent.py` 的九个组装阶段
 
 1. `backend_factory` 创建 `CompositeBackend`。
 2. 默认路径走用户 OpenSandbox。
@@ -572,7 +567,7 @@ ensure_sandbox_for_user(user_id)
 | `configs/procurement_analyst.yaml` | 异步分析 Agent 定义 | 查询/图表/搜索工具、采购 Skills、任务目录和报告规则 |
 | 各级 `__init__.py` | 包标记 | 无运行逻辑 |
 
-修改子 Agent 时优先改 YAML，而不是继续扩大 `main_agent.py`。但如果新增的是异步 Agent，还需要在 `langgraph.json` 注册 graph，并在异步 Middleware 中声明 graph ID 和 URL。
+修改子 Agent 时优先改 YAML，而不是继续扩大 `graphs/main_agent.py`。但如果新增的是异步 Agent，还需要在 `langgraph.json` 注册 graph，并在异步 Middleware 中声明 graph ID 和 URL。
 
 ## 13. `src/agent/tools/`：Agent 直接使用的工具
 
@@ -790,7 +785,7 @@ Skills 不等于普通 Python 工具。工具是固定可调用函数；Skill �
 | GET | `/api/tasks` | 是 | 当前用户异步任务及刷新后的状态/结果 |
 | GET | `/health` | 否 | FastAPI 健康检查 |
 
-## 20. `scripts/`、`tests/` 与 `src/test/`
+## 20. `scripts/` 与 `tests/`
 
 ### 20.1 自动化脚本
 
@@ -798,28 +793,22 @@ Skills 不等于普通 Python 工具。工具是固定可调用函数；Skill �
 |---|---|---|
 | `scripts/run_benchmark.py` | 检查 Web/Java 服务，压测只读库存接口，可选真实 SSE 并发样本 | 写 `reports/*.json`；`--include-llm` 会注册 `qa_bench_*` 用户 |
 | `scripts/generate_report.py` | 把 benchmark JSON 转成 Markdown 摘要 | 写同名 `.md` |
+| `scripts/run_agent_smoke.py` | 终端交互式调用 Agent、显示流和处理两类 interrupt | 手工调试入口，不由 pytest 收集 |
+| `scripts/run_mcp_smoke.py` | MCP/Agent 客户端连接示例 | 手工连接辅助，不由 pytest 收集 |
 
-### 20.2 `tests/`：面向运行服务的验收测试
+### 20.2 `tests/`：单元、隔离与服务验收测试
 
 | 文件 | 作用 | 注意事项 |
 |---|---|---|
 | `tests/conftest.py` | 服务 URL、随机 QA 凭据、live LLM 开关 | 用户名前缀 `qa_auto_` |
+| `tests/test_async_sandbox_binding.py` | claim round-trip、防跨 task 重放、异步工具集完整性 | 单元测试 |
+| `tests/test_mongodb_store_namespace.py` | namespace 完整身份和分隔符无歧义 | 单元测试 |
+| `tests/test_sandbox_prebuilt_environment.py` | 镜像快速检查和禁止隐式现场安装 | 单元测试 |
+| `tests/test_user_skill_isolation.py` | 用户技能 namespace、同名技能隔离和分页恢复 | 单元测试 |
+| `tests/test_all_tools.py` | MCP 全工具和 Agent 业务链路测试；随机数据生成 | `integration`；含 ERP 写测试，必须谨慎 |
 | `tests/test_auth_isolation.py` | 注册、JWT `/me`、空历史、未授权 401 | 会创建 QA 用户，应清理 |
 | `tests/test_mcp_integration.py` | 检查 8 个 ERP MCP 工具并真实查询火花塞 | 只读，需要 MCP 与 Java ERP |
 | `tests/test_sse_stream.py` | 验证真实 token→done SSE 生命周期 | 默认跳过；需 `RUN_LIVE_LLM_TESTS=1`，会创建 QA 用户/会话 |
-
-### 20.3 `src/test/`：开发期与底层回归测试
-
-| 文件 | 作用 | 类型 |
-|---|---|---|
-| `agent_test.py` | 终端交互式调用 Agent、显示流和处理两类 interrupt | 手工调试入口 |
-| `test_all_tools.py` | MCP 全工具和 Agent 业务链路测试；随机数据生成 | 含 ERP 写测试，必须谨慎 |
-| `test_mcp.py` | MCP/Agent 客户端连接示例 | 手工连接辅助 |
-| `test_async_sandbox_binding.py` | claim round-trip、防跨 task 重放、异步工具集完整性 | 单元测试 |
-| `test_mongodb_store_namespace.py` | namespace 完整身份和分隔符无歧义 | 单元测试 |
-| `test_sandbox_prebuilt_environment.py` | 镜像快速检查和禁止隐式现场安装 | 单元测试 |
-| `test_user_skill_isolation.py` | 用户技能 namespace、同名技能隔离和分页恢复 | 单元测试 |
-| `__init__.py` | 测试包标记 | 无运行逻辑 |
 
 `test_all_tools.py` 属于 `integration` 测试，其中的写测试只有显式设置 `RUN_ERP_WRITE_TESTS=1` 才应执行。任何会注册账号或写数据库的测试，都应在 finally/fixture 中补充自动清理。
 
@@ -847,8 +836,8 @@ Skills 不等于普通 Python 工具。工具是固定可调用函数；Skill �
 
 | 需求 | 第一入口 | 继续追踪 |
 |---|---|---|
-| 修改主 Agent 路由规则 | `agent/memory/prompts.py` | `main_agent.py`、`memory/AGENTS.md` |
-| 新增同步子 Agent | `subagents/configs/*.yaml` | `subagents/loader.py`、`main_agent.py` |
+| 修改主 Agent 路由规则 | `agent/memory/prompts.py` | `graphs/main_agent.py`、`memory/AGENTS.md` |
+| 新增同步子 Agent | `subagents/configs/*.yaml` | `subagents/loader.py`、`graphs/main_agent.py` |
 | 新增异步子 Agent | `langgraph.json` | 异步 graph 工厂、`user_async_subagents.py` |
 | 新增 ERP MCP 工具 | `mcp_server/tools/` | `server_main.py`、`mcp_client.py`、子 Agent YAML |
 | 修改订单字段/审批 | `procurement_order.yaml` | `order_tools.py`、`hitl_tools.py`、`InterruptBanner.vue` |
@@ -862,7 +851,7 @@ Skills 不等于普通 Python 工具。工具是固定可调用函数；Skill �
 | 修改持久化技能 | `assign_skill.py` | `user_skills_restore.py`、`mongodb_store.py` |
 | 修改长期偏好 | `context_injection.py` | `memory_update.py`、CompositeBackend `/memories/` 路由 |
 | 修改图表类型 | `chart_generator.py` | `skills/procurement/chart_params.md` |
-| 修改模型 | `agent/config.py` | `.env.example`、`env_utils.py` |
+| 修改模型 | `agent/core/config.py` | `.env.example`、`core/env_utils.py` |
 | 修改服务端口 | 各服务配置 | `start_web.py`、README、Vite proxy、Docker Compose |
 
 ## 23. 推荐复习路线
@@ -871,21 +860,21 @@ Skills 不等于普通 Python 工具。工具是固定可调用函数；Skill �
 
 ```text
 memory/prompts.py
-  → main_agent.py
+  → graphs/main_agent.py
   → subagents/loader.py
   → configs/procurement_order.yaml
   → configs/procurement_analyst.yaml
-  → middleware_config.py
+  → middlewares/factories.py
 ```
 
 ### 23.2 只复习“异步 Agent”
 
 ```text
-main_agent.py 中的 ASYNC_ANALYST_INSTRUCTIONS
+graphs/main_agent.py 中的 ASYNC_ANALYST_INSTRUCTIONS
   → user_async_subagents.py
-  → async_sandbox_claims.py
+  → core/async_sandbox_claims.py
   → langgraph.json
-  → async_analyst.py
+  → graphs/async_analyst.py
   → async_task_store.py
   → api_view/api/tasks.py
   → frontend AsyncTaskPanel.vue
@@ -950,14 +939,13 @@ api_view/api/chat.py
 4. `global_sandbox_manager.py` 是兼容维护工具，不是正式异步任务的数据隔离方案。
 5. 用户沙箱生命周期统一由 `src/agent/backends/sandbox_manager.py` 管理，包括预热、重连、重建和 MongoDB 绑定。
 6. `ToolCallPanel.vue` 当前未接入页面；实际工具调用由 `MessageItem.vue` 内联渲染。
-7. `mcp_tools_bean.py` 与部分 SSE Pydantic Event 模型主要用作类型/Schema 参考，SSE 当前由 `chat.py` 直接构造字典。
-8. `session_display_messages` 与 checkpoint 故意分开：前者保证 UI 顺序与子 Agent 工具细节，后者保证 Graph 恢复和 HITL。
-9. `/memories/` 与 `/persisted-skills/` 看起来像文件夹，实际由 CompositeBackend 路由到 MongoDB Store。
-10. `src/download/` 是宿主机下载落点，不是沙箱内 `/analysis/tasks/{task_id}/`。
-11. `langgraph dev` 是开发运行时；生产异步执行需要独立部署和持久性方案。
-12. `MarkdownRenderer.vue` 当前允许原始 HTML 并用 `v-html`，尚未完成 DOMPurify/协议白名单修复，复习前端安全时应优先查看。
-13. Docker 默认配置为本地开发模式，OpenSandbox 无鉴权且挂载 Docker Socket；公网部署必须收紧。
-14. 前端任务完成更新当前依赖 5 秒轮询，不是服务端主动推送。
+7. `session_display_messages` 与 checkpoint 故意分开：前者保证 UI 顺序与子 Agent 工具细节，后者保证 Graph 恢复和 HITL。
+8. `/memories/` 与 `/persisted-skills/` 看起来像文件夹，实际由 CompositeBackend 路由到 MongoDB Store。
+9. `src/download/` 是宿主机下载落点，不是沙箱内 `/analysis/tasks/{task_id}/`。
+10. `langgraph dev` 是开发运行时；生产异步执行需要独立部署和持久性方案。
+11. `MarkdownRenderer.vue` 当前允许原始 HTML 并用 `v-html`，尚未完成 DOMPurify/协议白名单修复，复习前端安全时应优先查看。
+12. Docker 默认配置为本地开发模式，OpenSandbox 无鉴权且挂载 Docker Socket；公网部署必须收紧。
+13. 前端任务完成更新当前依赖 5 秒轮询，不是服务端主动推送。
 
 ## 26. 术语表
 
@@ -982,7 +970,7 @@ api_view/api/chat.py
 如果很久以后只记得五句话，请记住：
 
 1. `AgentLoader` 是 Web 到用户 Agent/沙箱的入口。
-2. `main_agent.py` 是整个主 Graph 的装配中心。
+2. `graphs/main_agent.py` 是整个主 Graph 的装配中心。
 3. `backends/sandbox_manager.py + sandbox_proxy.py` 是用户隔离和故障恢复的核心。
-4. `user_async_subagents.py + async_analyst.py + langgraph.json` 构成异步分析闭环。
+4. `user_async_subagents.py + graphs/async_analyst.py + langgraph.json` 构成异步分析闭环。
 5. `chat.py + frontend/api/chat.js + App.vue` 构成从 LangGraph 到浏览器的 SSE 状态机。

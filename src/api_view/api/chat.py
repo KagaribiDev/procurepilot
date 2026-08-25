@@ -18,7 +18,7 @@ from langgraph.types import Command
 from langchain_core.messages import AIMessage, AIMessageChunk
 from pydantic import BaseModel, Field
 
-from agent.schema import (
+from agent.core.schema import (
     ChatRequest,
     ChatResponse,
     Message,

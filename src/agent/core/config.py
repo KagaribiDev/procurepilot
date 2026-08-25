@@ -8,7 +8,7 @@ from langgraph.checkpoint.mongodb import MongoDBSaver
 from opensandbox.config import ConnectionConfigSync
 from pymongo import MongoClient
 
-from agent.env_utils import (
+from agent.core.env_utils import (
     DEEPSEEK_API_KEY,
     DEEPSEEK_BASE_URL,
     ZHIPU_API_KEY,
@@ -61,8 +61,10 @@ SANDBOX_CONFIG = ConnectionConfigSync(
 )
 
 # ---------- 路径常量 ----------
-EXAMPLE_DIR = Path(__file__).parent.parent
-print(f'当前代码执行的工作目录为：{EXAMPLE_DIR}')
+# config.py 位于 src/agent/core/；显式区分源码根和 Agent 包根，避免模块
+# 移动后通过脆弱的字符串拼接产生 src/agent/agent 一类错误路径。
+SRC_DIR = Path(__file__).resolve().parents[2]
+AGENT_DIR = SRC_DIR / "agent"
 # 沙箱内技能根路径
 SANDBOX_SKILLS_ROOT = "/skills"
 # 沙箱内记忆根路径（用户私有记忆存放处）
@@ -72,13 +74,13 @@ SANDBOX_ANALYSIS_ROOT = "/analysis"
 # 沙箱内数据文件存放目录
 SANDBOX_DATA_ROOT = "/data"
 # 本地技能资源目录（项目内的路径，相对于项目根）
-LOCAL_SKILLS_DIR = EXAMPLE_DIR / "skills"
+LOCAL_SKILLS_DIR = SRC_DIR / "skills"
 # 本地下载目录（从沙箱下载文件的目标路径）
-DOWNLOAD_DIR = EXAMPLE_DIR / "download"
+DOWNLOAD_DIR = SRC_DIR / "download"
 # 本地子 Agent 配置目录
-LOCAL_SUBAGENT_CONFIG_DIR = EXAMPLE_DIR / "agent/subagents"
+LOCAL_SUBAGENT_CONFIG_DIR = AGENT_DIR / "subagents"
 # 本地的Agent记忆文件
-LOCAL_AGENTS_MD = EXAMPLE_DIR / "agent/memory/AGENTS.md"
+LOCAL_AGENTS_MD = AGENT_DIR / "memory" / "AGENTS.md"
 
 # ---------- 文件名常量 ----------
 # 主 Agent 只读指引文件（上传到沙箱 /AGENTS.md）

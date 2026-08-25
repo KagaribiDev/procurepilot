@@ -36,14 +36,14 @@ _collection = None
 
 def _get_sandbox_config():
     """Delay heavyweight config/checkpointer construction until sandbox I/O is needed."""
-    from agent.config import SANDBOX_CONFIG
+    from agent.core.config import SANDBOX_CONFIG
     return SANDBOX_CONFIG
 
 
 def _sandbox_collection():
     if _mongo_client is None:
         raise RuntimeError("沙箱管理器未初始化，请先调用 initialize()")
-    from agent.config import MONGODB_DB_NAME
+    from agent.core.config import MONGODB_DB_NAME
     return _mongo_client[MONGODB_DB_NAME][SANDBOX_COLLECTION]
 
 

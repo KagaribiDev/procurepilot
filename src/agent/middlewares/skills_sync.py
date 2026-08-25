@@ -15,7 +15,7 @@ from langchain_core.messages import SystemMessage
 
 from deepagents.backends.sandbox import BaseSandbox  # 使用通用的沙箱后端协议
 
-from agent.config import LOCAL_SKILLS_DIR, SANDBOX_SKILLS_ROOT
+from agent.core.config import LOCAL_SKILLS_DIR, SANDBOX_SKILLS_ROOT
 
 
 class SkillsSyncMiddleware(AgentMiddleware):

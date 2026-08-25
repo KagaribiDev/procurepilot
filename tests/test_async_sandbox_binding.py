@@ -2,7 +2,7 @@
 
 import pytest
 
-from agent.async_sandbox_claims import (
+from agent.core.async_sandbox_claims import (
     create_async_sandbox_claim,
     decode_async_sandbox_claim,
 )

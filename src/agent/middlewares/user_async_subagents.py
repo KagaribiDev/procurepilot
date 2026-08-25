@@ -25,7 +25,7 @@ from langchain_core.tools import StructuredTool
 from langgraph.types import Command
 from langgraph_sdk import get_client, get_sync_client
 
-from agent.async_sandbox_claims import create_async_sandbox_claim
+from agent.core.async_sandbox_claims import create_async_sandbox_claim
 from agent.stores.async_task_store import save_task
 
 logger = logging.getLogger(__name__)

@@ -6,7 +6,7 @@ ERP 采购智能助手。采用 Graph Factory 模式：启动时预计算可复�
 每次请求基于 per-user 沙箱轻量创建 agent graph，实现用户级沙箱隔离。
 
 使用方式:
-    from agent.main_agent import precompute_agent_context, create_main_agent
+    from agent.graphs.main_agent import precompute_agent_context, create_main_agent
 
     # 启动时
     precomputed = await precompute_agent_context()
@@ -35,7 +35,7 @@ from langchain.agents.middleware import (
 )
 from langchain_core.runnables import RunnableConfig
 
-from agent.config import (
+from agent.core.config import (
     AGENTS_MD_FILENAME,
     CHECKPOINTER,
     DOWNLOAD_DIR,
@@ -46,7 +46,7 @@ from agent.config import (
     user_skills_namespace,
 )
 from agent.memory.prompts import system_prompt
-from agent.middleware_config import create_order_middleware
+from agent.middlewares.factories import create_order_middleware
 from agent.middlewares.context_injection import ContextInjectionMiddleware
 from agent.middlewares.memory_update import MemoryUpdateMiddleware
 from agent.middlewares.sandbox_breaker import SandboxCircuitBreakerMiddleware
@@ -55,7 +55,7 @@ from agent.middlewares.skills_sync import SkillsSyncMiddleware
 from agent.middlewares.tools_summarization import build_summarization_middleware
 from agent.middlewares.user_async_subagents import create_user_async_subagent_middleware
 from agent.middlewares.user_skills_restore import UserSkillsRestoreMiddleware
-from agent.schema import ProcurementContext
+from agent.core.schema import ProcurementContext
 from agent.subagents.loader import load_subagent_configs, resolve_subagent_tools
 from agent.tools.assign_skill import create_assign_skill_tool
 from agent.tools.chart_generator import create_generate_chart_tool

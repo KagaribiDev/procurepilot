@@ -11,7 +11,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from agent.schema import (
+from agent.core.schema import (
     Session,
     SessionListResponse,
     SessionMessagesResponse,

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from langgraph.store.memory import InMemoryStore
 
-from agent.config import user_skills_namespace
+from agent.core.config import user_skills_namespace
 from agent.middlewares.user_skills_restore import UserSkillsRestoreMiddleware
 from agent.tools.assign_skill import _persist_skill
 

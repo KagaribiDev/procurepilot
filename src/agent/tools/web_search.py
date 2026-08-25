@@ -7,7 +7,7 @@
 from langchain_core.tools import tool
 from zai import ZhipuAiClient
 
-from agent.env_utils import ZHIPU_API_KEY
+from agent.core.env_utils import ZHIPU_API_KEY
 
 client = ZhipuAiClient(api_key=ZHIPU_API_KEY)
 

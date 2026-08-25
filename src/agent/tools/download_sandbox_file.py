@@ -2,7 +2,7 @@
 """
 沙箱文件下载工具
 
-将沙箱中的指定文件下载到本地 EXAMPLE_DIR/download/ 目录。
+将沙箱中的指定文件下载到本地 src/download/ 目录。
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def create_download_tool(sandbox_backend, download_dir: Path):
 
     Args:
         sandbox_backend: OpenSandboxBackend 实例，用于从沙箱读取文件。
-        download_dir: 本地下载目标目录（如 EXAMPLE_DIR/download/）。
+        download_dir: 本地下载目标目录（如 src/download/）。
 
     Returns:
         download_sandbox_file 工具函数。

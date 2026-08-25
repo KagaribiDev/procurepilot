@@ -10,10 +10,10 @@ from deepagents import create_deep_agent
 from langchain_core.runnables import RunnableConfig
 from opensandbox import SandboxSync
 
-from agent.async_sandbox_claims import decode_async_sandbox_claim
+from agent.core.async_sandbox_claims import decode_async_sandbox_claim
 from agent.backends.custom_opensandbox import OpenSandboxBackend
 from agent.backends.sandbox_proxy import SandboxBackendProxy
-from agent.config import MAIN_MODEL, SANDBOX_CONFIG
+from agent.core.config import MAIN_MODEL, SANDBOX_CONFIG
 from agent.subagents.loader import load_subagent_configs, resolve_subagent_tools
 from agent.tools.chart_generator import create_generate_chart_tool
 from agent.tools.mcp_client import load_mcp_tools

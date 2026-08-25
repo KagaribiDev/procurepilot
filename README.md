@@ -181,13 +181,13 @@ SANDBOX_RUNTIME_INSTALL_FALLBACK=false
 APP_ENV=development
 ```
 
-当前模型名称在 `src/agent/config.py` 中配置：
+当前模型名称在 `src/agent/core/config.py` 中配置：
 
 - 主模型：`deepseek-v4-pro`
 - 摘要模型：`deepseek-v4-flash`
 - 备用模型：`glm-5.1`（当前主流程未自动切换到备用模型）
 
-如果你的服务商没有这些模型名，请在 `src/agent/config.py` 中替换为其 OpenAI-compatible 模型名称。
+如果你的服务商没有这些模型名，请在 `src/agent/core/config.py` 中替换为其 OpenAI-compatible 模型名称。
 
 #### 配置项与代码常量
 
@@ -195,17 +195,17 @@ APP_ENV=development
 
 | 配置 | 默认值/是否必需 | 读取位置 | 说明 |
 |---|---|---|---|
-| `DEEPSEEK_API_KEY` | 必需 | `agent/env_utils.py` | 主模型和摘要模型密钥 |
-| `DEEPSEEK_BASE_URL` | 必需 | `agent/env_utils.py` | OpenAI-compatible base URL |
-| `ZHIPU_API_KEY` | Web Search 必需 | `agent/env_utils.py` | 智谱搜狗搜索工具 |
-| `ZHIPU_BASE_URL` | 仅备用模型需要 | `agent/env_utils.py` | GLM OpenAI-compatible URL |
-| `JWT_SECRET_KEY` | 有开发默认值 | `web_config.py`、`async_sandbox_claims.py` | 登录 JWT 与异步沙箱 claim 共用；生产必须覆盖 |
+| `DEEPSEEK_API_KEY` | 必需 | `agent/core/env_utils.py` | 主模型和摘要模型密钥 |
+| `DEEPSEEK_BASE_URL` | 必需 | `agent/core/env_utils.py` | OpenAI-compatible base URL |
+| `ZHIPU_API_KEY` | Web Search 必需 | `agent/core/env_utils.py` | 智谱搜狗搜索工具 |
+| `ZHIPU_BASE_URL` | 仅备用模型需要 | `agent/core/env_utils.py` | GLM OpenAI-compatible URL |
+| `JWT_SECRET_KEY` | 有开发默认值 | `web_config.py`、`core/async_sandbox_claims.py` | 登录 JWT 与异步沙箱 claim 共用；生产必须覆盖 |
 | `JWT_EXPIRE_HOURS` | `12` | `web_config.py` | 登录 token 有效期 |
-| `ASYNC_AGENT_PROTOCOL_URL` | `http://127.0.0.1:2024` | `main_agent.py`、`api/tasks.py` | 启动和查询异步任务 |
+| `ASYNC_AGENT_PROTOCOL_URL` | `http://127.0.0.1:2024` | `graphs/main_agent.py`、`api/tasks.py` | 启动和查询异步任务 |
 | `MONGODB_URI` | 本地 root URI | `web_config.py` | 认证、展示消息、沙箱管理和任务 API |
 | `SANDBOX_IMAGE` | `erp-openclaw-sandbox:v1` | `sandbox_setup.py` | 新沙箱镜像 |
 | `SANDBOX_RUNTIME_INSTALL_FALLBACK` | `false` | `sandbox_setup.py` | 是否允许损坏环境现场装包 |
-| `APP_ENV` | `development` | `main_agent.py` | `production` 时日志写入 `erp_agent.log` |
+| `APP_ENV` | `development` | `graphs/main_agent.py` | `production` 时日志写入 `erp_agent.log` |
 
 目前以下连接信息仍是代码常量：
 
@@ -214,11 +214,11 @@ APP_ENV=development
 | Java ERP base URL | `http://127.0.0.1:8080/api` | `src/mcp_server/server_config.py` |
 | 本地 ERP MCP URL | `http://127.0.0.1:8000/mcp` | `src/agent/tools/mcp_client.py` |
 | 第三方分析 MCP URL | ModelScope MCP URL | `src/agent/tools/mcp_client.py` |
-| OpenSandbox URL | `http://127.0.0.1:8100` | `src/agent/config.py` |
-| Agent Store/checkpoint Mongo URI | 本地 root URI | `src/agent/config.py` |
-| 模型名称与参数 | `deepseek-v4-pro/flash` | `src/agent/config.py` |
+| OpenSandbox URL | `http://127.0.0.1:8100` | `src/agent/core/config.py` |
+| Agent Store/checkpoint Mongo URI | 本地 root URI | `src/agent/core/config.py` |
+| 模型名称与参数 | `deepseek-v4-pro/flash` | `src/agent/core/config.py` |
 
-特别注意：`MONGODB_URI` 环境变量由 Web API 配置读取，但 Agent 的 `MongoDBStore` 和 `MongoDBSaver` 当前仍使用 `src/agent/config.py` 中的 URI 常量。若不使用默认 MongoDB 地址，必须同步修改该常量，或在二次开发时将它统一改为读取同一个环境变量。
+特别注意：`MONGODB_URI` 环境变量由 Web API 配置读取，但 Agent 的 `MongoDBStore` 和 `MongoDBSaver` 当前仍使用 `src/agent/core/config.py` 中的 URI 常量。若不使用默认 MongoDB 地址，必须同步修改该常量，或在二次开发时将它统一改为读取同一个环境变量。
 
 ### 4. 启动 MongoDB、OpenSandbox 和项目沙箱镜像
 
@@ -319,7 +319,7 @@ langgraph dev --host 127.0.0.1 --port 2024 \
 `langgraph.json` 将图 `procurement_analyst_async` 映射到：
 
 ```text
-./src/agent/async_analyst.py:create_procurement_analyst
+./src/agent/graphs/async_analyst.py:create_procurement_analyst
 ```
 
 ### FastAPI
@@ -398,7 +398,7 @@ docker compose -f docker/docker-compose.yml down -v
 
 每个配置包含 `name`、`description`、`system_prompt`、`tools`、可选 `skills`、`model`、`interrupt_on`。`loader.py` 根据工具名称子串解析实际工具对象并去重。
 
-新增子 Agent 时，不需要把长系统提示词塞进 `main_agent.py`；新增 YAML 后，再决定它是同步加入主 Graph，还是像分析 Agent 一样发布成独立 Agent Protocol graph。
+新增子 Agent 时，不需要把长系统提示词塞进 `graphs/main_agent.py`；新增 YAML 后，再决定它是同步加入主 Graph，还是像分析 Agent 一样发布成独立 Agent Protocol graph。
 
 ### 同步订单 Agent
 
@@ -1007,25 +1007,26 @@ procurepilot/
 ├── reports/                        # 自动化基准 JSON/Markdown 报告
 ├── scripts/
 │   ├── run_benchmark.py            # 健康、并发、可选 SSE 基准
-│   └── generate_report.py          # JSON 转 Markdown 报告
+│   ├── generate_report.py          # JSON 转 Markdown 报告
+│   ├── run_agent_smoke.py          # Agent 交互式冒烟诊断
+│   └── run_mcp_smoke.py            # MCP/Agent 客户端连接诊断
 ├── src/
 │   ├── agent/
 │   │   ├── backends/               # OpenSandbox adapter、proxy、生命周期
+│   │   ├── core/                   # 配置、环境变量、Schema 与异步签名
+│   │   ├── graphs/                 # 主 Graph 与异步分析 Graph Factory
 │   │   ├── memory/                 # 主提示词与 AGENTS.md
 │   │   ├── middlewares/            # 上下文、记忆、Skills、沙箱、异步等
 │   │   ├── stores/                 # MongoDB Store 与异步任务元数据
 │   │   ├── subagents/configs/      # YAML 子 Agent
-│   │   ├── tools/                  # MCP 客户端、图表路由、HITL、下载等
-│   │   ├── main_agent.py           # 主 Graph Factory
-│   │   └── async_analyst.py        # Agent Protocol 异步分析 Graph
+│   │   └── tools/                  # MCP 客户端、图表路由、HITL、下载等
 │   ├── api_view/
 │   │   ├── api/                    # FastAPI 路由
 │   │   ├── agent_loader.py         # 请求级 Graph 与会话管理
 │   │   └── auth_service.py         # scrypt + JWT
 │   ├── mcp_server/                 # Java ERP -> FastMCP 适配层
-│   ├── skills/                     # 预置 Skills 和脚本
-│   └── test/                       # Agent/MCP/沙箱单元与集成测试
-├── tests/                           # API、认证、SSE、MCP 验收测试
+│   └── skills/                     # 预置 Skills 和脚本
+├── tests/                           # 单元、隔离、API、SSE、MCP 与 Agent 集成测试
 ├── langgraph.json                  # Agent Protocol graph 配置
 ├── motorparts_db.sql               # 外部 Java ERP 的 MySQL 业务数据
 ├── pyproject.toml                  # Python 包与依赖声明
@@ -1059,7 +1060,7 @@ pytest tests -m integration
 ### Agent/沙箱测试
 
 ```bash
-pytest src/test -m "not integration and not live"
+pytest tests -m "not integration and not live"
 ```
 
 其中包含：
@@ -1094,7 +1095,7 @@ RUN_LIVE_LLM_TESTS=1 pytest tests/test_sse_stream.py -m live -s
 
 ```powershell
 $env:RUN_ERP_WRITE_TESTS = "1"
-pytest src/test/test_all_tools.py -m integration -s
+pytest tests/test_all_tools.py -m integration -s
 ```
 
 建议只在可回滚测试库运行。
@@ -1159,8 +1160,8 @@ order_*     订单
 
 1. 在 `src/agent/subagents/configs/` 新建 YAML；
 2. 填写职责、工具模式、系统提示词和 Skills scope；
-3. 如需专属 Middleware，在 `middleware_config.py` 创建工厂；
-4. 在 `main_agent.py` 的 `extra_middleware` 中绑定；
+3. 如需专属 Middleware，在 `middlewares/factories.py` 创建工厂；
+4. 在 `graphs/main_agent.py` 的 `extra_middleware` 中绑定；
 5. 确保主 Agent 提示词中有明确路由规则；
 6. 运行工具解析和真实对话测试。
 
@@ -1195,7 +1196,7 @@ description: 何时使用、解决什么问题
 
 ### 修改模型
 
-在 `src/agent/config.py` 调整 `MAIN_MODEL` 和 `SUMMARY_MODEL`。主模型需要可靠的 tool calling；摘要模型应使用低温度、低成本配置。修改上下文长度时，同时重新评估自动摘要阈值、工具调用上限和供应商接口的 `max_tokens`。
+在 `src/agent/core/config.py` 调整 `MAIN_MODEL` 和 `SUMMARY_MODEL`。主模型需要可靠的 tool calling；摘要模型应使用低温度、低成本配置。修改上下文长度时，同时重新评估自动摘要阈值、工具调用上限和供应商接口的 `max_tokens`。
 
 ### 替换存储
 

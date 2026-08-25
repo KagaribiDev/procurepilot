@@ -78,7 +78,7 @@ class AgentLoader:
             db["session_owners"].create_index([("user_id", 1), ("updated_at", -1)])
 
             from agent.backends import sandbox_manager
-            from agent.main_agent import precompute_agent_context
+            from agent.graphs.main_agent import precompute_agent_context
 
             await sandbox_manager.initialize(self._mongodb_client)
             self._sandbox_manager = sandbox_manager
@@ -125,7 +125,7 @@ class AgentLoader:
                 normalized_user_id,
             )
 
-            from agent.main_agent import create_main_agent
+            from agent.graphs.main_agent import create_main_agent
 
             agent = await create_main_agent(
                 config,

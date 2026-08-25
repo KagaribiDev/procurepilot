@@ -18,7 +18,7 @@ from typing import List, Tuple
 from opensandbox import SandboxSync
 
 from agent.backends.custom_opensandbox import OpenSandboxBackend
-from agent.config import (
+from agent.core.config import (
     LOCAL_SKILLS_DIR,
     SANDBOX_SKILLS_ROOT,
 )

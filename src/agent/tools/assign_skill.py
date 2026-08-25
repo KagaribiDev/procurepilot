@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
-from agent.config import SCOPE_MAP
+from agent.core.config import SCOPE_MAP
 
 
 def create_assign_skill_tool(sandbox_backend, store, skills_namespace):
