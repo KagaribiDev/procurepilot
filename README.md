@@ -578,7 +578,7 @@ generate_visualization(chart_type, chart_config)
 | 5 | `SummarizationToolMiddleware` | 自动摘要，并提供 `compact_conversation` 主动摘要工具 |
 | 6 | `MemoryUpdateMiddleware` | ERP 对话后用摘要模型提取供应商与查询主题，更新长期记忆 |
 | 7 | `SandboxCircuitBreakerMiddleware` | 连续沙箱工具错误达到阈值后跳转结束，阻止无限恢复循环 |
-| 8 | 用户绑定的 `AsyncSubAgentMiddleware` | 提供后台任务工具并注入签名沙箱绑定 |
+| 8 | `AsyncSubAgentMiddleware` | 提供后台任务工具并注入签名用户/沙箱绑定 |
 | 9 | `ModelCallLimitMiddleware` | 主运行最多 50 次模型调用 |
 | 10 | `ToolCallLimitMiddleware` | 主运行最多 200 次工具调用 |
 
