@@ -623,9 +623,9 @@ Skills 不是一次性塞进 system prompt 的长文本，而是沙箱中的文�
 
 ```mermaid
 flowchart LR
-    LOCAL[src/skills 预置技能] -->|SkillsSyncMiddleware| SB[/skills/... 沙箱]
-    USER[用户下载/创建技能] --> TEST[沙箱内测试]
-    TEST --> ASSIGN[assign_skill]
+    LOCAL["src/skills 预置技能"] -->|SkillsSyncMiddleware| SB["/skills/... 沙箱"]
+    USER["用户下载/创建技能"] --> TEST["沙箱内测试"]
+    TEST --> ASSIGN["assign_skill"]
     ASSIGN --> STORE[(MongoDB Store)]
     STORE -->|UserSkillsRestoreMiddleware| SB
 ```
