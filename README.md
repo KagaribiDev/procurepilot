@@ -5,6 +5,7 @@
 它不只是“给大模型接几个工具”：系统将简单问答、同步订单操作和耗时采购分析分成不同执行路径，对写操作加入两阶段 Human-in-the-Loop（HITL）保护，对长任务提供后台异步执行与前端状态追踪，并用“工具分组 + 26 合 1 + Skills 渐进加载 + 大结果文件卸载 + 对话摘要”共同控制上下文规模。
 
 > 仓库边界：当前仓库包含 Agent、Web API、前端、MCP Server、OpenSandbox/MongoDB 编排和 MySQL 初始化数据，但**不包含 Java ERP 源码**。运行完整系统前，需要另行启动兼容本文接口的 Java ERP 服务（默认 `http://127.0.0.1:8080/api`）。
+> 推荐Java ERP：https://github.com/KagaribiDev/java-erp
 
 ## 目录
 
