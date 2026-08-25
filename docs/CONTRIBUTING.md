@@ -53,7 +53,7 @@ npm audit
 ERP 写测试默认必须关闭。只有在确认连接的是可重置的隔离测试数据库时，才可以显式设置：
 
 ```bash
-RUN_ERP_WRITE_TESTS=1 pytest -q src/test/test_all_tools.py -m integration
+RUN_ERP_WRITE_TESTS=1 pytest -q tests/test_all_tools.py -m integration
 ```
 
 ## Pull Request 清单
