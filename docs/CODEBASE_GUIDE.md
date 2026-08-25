@@ -474,7 +474,6 @@ ensure_sandbox_for_user(user_id)
 | `memory/AGENTS.md` | 上传到沙箱的完整全局行为准则 | 委派模板、记忆规则、技能管理、安全边界和文件策略 |
 | `mcp_tools_bean.py` | 早期/辅助 Pydantic 工具参数模型 | 当前主链路没有直接导入，保留作 Schema 参考 |
 | `log_utils.py` | 独立 Logger 包装 | 当前主链路没有直接使用，主代码使用标准 `logging` |
-| `sandbox_manager.py` | 较早的同步 `UserSandboxManager` 实现 | 当前 AgentLoader 使用的是 `backends/sandbox_manager.py`，本文件属于兼容/参考实现 |
 | `__init__.py`、`memory/__init__.py` | 包标记 | 无运行逻辑 |
 
 ### 8.2 `main_agent.py` 的九个组装阶段
@@ -949,7 +948,7 @@ api_view/api/chat.py
 2. Agent Protocol 主要承载异步采购分析；同步聊天和订单子 Agent 在 FastAPI 进程创建的主 Graph 中执行。
 3. 同步和异步 Agent 都可以操作 OpenSandbox，但异步 Agent 必须通过签名 claim 连接当前用户的同一个私有沙箱。
 4. `global_sandbox_manager.py` 是兼容维护工具，不是正式异步任务的数据隔离方案。
-5. `src/agent/sandbox_manager.py` 是早期同步管理器；正式链路使用 `src/agent/backends/sandbox_manager.py`。
+5. 用户沙箱生命周期统一由 `src/agent/backends/sandbox_manager.py` 管理，包括预热、重连、重建和 MongoDB 绑定。
 6. `ToolCallPanel.vue` 当前未接入页面；实际工具调用由 `MessageItem.vue` 内联渲染。
 7. `mcp_tools_bean.py` 与部分 SSE Pydantic Event 模型主要用作类型/Schema 参考，SSE 当前由 `chat.py` 直接构造字典。
 8. `session_display_messages` 与 checkpoint 故意分开：前者保证 UI 顺序与子 Agent 工具细节，后者保证 Graph 恢复和 HITL。
