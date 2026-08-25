@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-08-21T06:19:11.494721+00:00",
+  "config": {
+    "concurrency": 5,
+    "samples": 10
+  },
+  "services": {
+    "web_api": {
+      "status": "ok",
+      "seconds": 0.024
+    },
+    "java_erp": {
+      "status": "ok",
+      "seconds": 0.025
+    }
+  },
+  "http_read_benchmark": {
+    "endpoint": "/inventory/warning",
+    "samples": 10,
+    "successes": 10,
+    "failures": 0,
+    "wall_seconds": 0.265,
+    "avg_seconds": 0.107,
+    "p50_seconds": 0.102,
+    "p95_seconds": 0.155,
+    "max_seconds": 0.155
+  },
+  "notes": [
+    "LLM/SSE benchmark not run; use --include-llm explicitly."
+  ]
+}
