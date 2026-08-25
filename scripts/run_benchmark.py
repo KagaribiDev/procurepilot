@@ -84,6 +84,25 @@ async def stream_sample(client: httpx.AsyncClient) -> dict:
     }
 
 
+async def collect_live_samples(concurrency: int, samples: int) -> list[dict]:
+    """Collect live SSE samples with a dedicated, open HTTP client."""
+    semaphore = asyncio.Semaphore(max(1, concurrency))
+
+    async with httpx.AsyncClient(timeout=180) as live_client:
+        async def live_one() -> dict:
+            async with semaphore:
+                return await stream_sample(live_client)
+
+        live_results = await asyncio.gather(
+            *(live_one() for _ in range(samples)), return_exceptions=True
+        )
+
+    return [
+        item if isinstance(item, dict) else {"success": False, "error": str(item)}
+        for item in live_results
+    ]
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--concurrency", type=int, default=5)
@@ -135,19 +154,7 @@ async def main() -> None:
         }
 
     if args.include_llm:
-        semaphore = asyncio.Semaphore(max(1, args.concurrency))
-
-        async def live_one() -> dict:
-            async with semaphore:
-                return await stream_sample(client)
-
-        live_results = await asyncio.gather(
-            *(live_one() for _ in range(args.samples)), return_exceptions=True
-        )
-        normalized = [
-            item if isinstance(item, dict) else {"success": False, "error": str(item)}
-            for item in live_results
-        ]
+        normalized = await collect_live_samples(args.concurrency, args.samples)
         successful = [item for item in normalized if item.get("success")]
         totals = [item["total_seconds"] for item in successful]
         report["sse_benchmark"] = {
