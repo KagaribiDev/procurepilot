@@ -163,7 +163,6 @@ procurepilot/
 │   │   ├── backends/
 │   │   │   ├── __init__.py
 │   │   │   ├── custom_opensandbox.py
-│   │   │   ├── global_sandbox_manager.py
 │   │   │   ├── sandbox_manager.py
 │   │   │   ├── sandbox_proxy.py
 │   │   │   └── sandbox_setup.py
@@ -493,7 +492,6 @@ ensure_sandbox_for_user(user_id)
 | `sandbox_proxy.py` | 稳定代理 | 完整转发同步/异步文件与命令协议；`replace_backend()` 支持热替换 |
 | `sandbox_setup.py` | 创建/连接沙箱并初始化运行环境 | 目录创建、Skills 播种、预构建 venv 快速检查、可选现场安装回退 |
 | `sandbox_manager.py` | 当前正式的异步多用户沙箱管理器 | Mongo 绑定、用户锁、内存缓存、预热池、重连、重建、清理和关闭 |
-| `global_sandbox_manager.py` | 旧的全局共享沙箱维护工具 | 正式用户异步任务已不使用；保留预热/维护和兼容用途 |
 | `__init__.py` | 包标记 | 无运行逻辑 |
 
 ### 9.1 `custom_opensandbox.py`
@@ -936,16 +934,15 @@ api_view/api/chat.py
 1. Java ERP 源码不在本仓库；`src/mcp_server/` 是它的 MCP 适配层，不是 ERP 本身。
 2. Agent Protocol 主要承载异步采购分析；同步聊天和订单子 Agent 在 FastAPI 进程创建的主 Graph 中执行。
 3. 同步和异步 Agent 都可以操作 OpenSandbox，但异步 Agent 必须通过签名 claim 连接当前用户的同一个私有沙箱。
-4. `global_sandbox_manager.py` 是兼容维护工具，不是正式异步任务的数据隔离方案。
-5. 用户沙箱生命周期统一由 `src/agent/backends/sandbox_manager.py` 管理，包括预热、重连、重建和 MongoDB 绑定。
-6. `ToolCallPanel.vue` 当前未接入页面；实际工具调用由 `MessageItem.vue` 内联渲染。
-7. `session_display_messages` 与 checkpoint 故意分开：前者保证 UI 顺序与子 Agent 工具细节，后者保证 Graph 恢复和 HITL。
-8. `/memories/` 与 `/persisted-skills/` 看起来像文件夹，实际由 CompositeBackend 路由到 MongoDB Store。
-9. `src/download/` 是宿主机下载落点，不是沙箱内 `/analysis/tasks/{task_id}/`。
-10. `langgraph dev` 是开发运行时；生产异步执行需要独立部署和持久性方案。
-11. `MarkdownRenderer.vue` 当前允许原始 HTML 并用 `v-html`，尚未完成 DOMPurify/协议白名单修复，复习前端安全时应优先查看。
-12. Docker 默认配置为本地开发模式，OpenSandbox 无鉴权且挂载 Docker Socket；公网部署必须收紧。
-13. 前端任务完成更新当前依赖 5 秒轮询，不是服务端主动推送。
+4. 用户沙箱生命周期统一由 `src/agent/backends/sandbox_manager.py` 管理，包括预热、重连、重建和 MongoDB 绑定。
+5. `ToolCallPanel.vue` 当前未接入页面；实际工具调用由 `MessageItem.vue` 内联渲染。
+6. `session_display_messages` 与 checkpoint 故意分开：前者保证 UI 顺序与子 Agent 工具细节，后者保证 Graph 恢复和 HITL。
+7. `/memories/` 与 `/persisted-skills/` 看起来像文件夹，实际由 CompositeBackend 路由到 MongoDB Store。
+8. `src/download/` 是宿主机下载落点，不是沙箱内 `/analysis/tasks/{task_id}/`。
+9. `langgraph dev` 是开发运行时；生产异步执行需要独立部署和持久性方案。
+10. `MarkdownRenderer.vue` 当前允许原始 HTML 并用 `v-html`，尚未完成 DOMPurify/协议白名单修复，复习前端安全时应优先查看。
+11. Docker 默认配置为本地开发模式，OpenSandbox 无鉴权且挂载 Docker Socket；公网部署必须收紧。
+12. 前端任务完成更新当前依赖 5 秒轮询，不是服务端主动推送。
 
 ## 26. 术语表
 
