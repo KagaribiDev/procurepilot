@@ -25,6 +25,7 @@ from langchain_core.tools import StructuredTool
 from langgraph.types import Command
 from langgraph_sdk import get_client, get_sync_client
 
+from agent.backends.sandbox_proxy import SandboxBackendProxy
 from agent.core.async_sandbox_claims import create_async_sandbox_claim
 from agent.stores.async_task_store import save_task
 
@@ -55,7 +56,7 @@ def _persist_task(task: AsyncTask, *, user_id: str, sandbox_id: str) -> None:
 def create_user_async_subagent_middleware(
     *,
     user_id: str,
-    sandbox_id: str,
+    sandbox_backend: SandboxBackendProxy,
     url: str,
     graph_id: str,
 ) -> AsyncSubAgentMiddleware:
@@ -83,16 +84,19 @@ def create_user_async_subagent_middleware(
         try:
             thread = sync_client.threads.create(metadata={"user_id": user_id})
             task_id = thread["thread_id"]
+            # Resolve once per run so a hot-swapped proxy supplies the current
+            # sandbox while claim, metadata, and persistence stay consistent.
+            current_sandbox_id = sandbox_backend.id
             run = sync_client.runs.create(
                 thread_id=task_id,
                 assistant_id=graph_id,
                 input={"messages": [{"role": "user", "content": description}]},
                 config=_run_config(
                     user_id=user_id,
-                    sandbox_id=sandbox_id,
+                    sandbox_id=current_sandbox_id,
                     task_id=task_id,
                 ),
-                metadata={"user_id": user_id, "sandbox_id": sandbox_id},
+                metadata={"user_id": user_id, "sandbox_id": current_sandbox_id},
             )
         except Exception as exc:
             logger.warning("Failed to launch user-bound async task", exc_info=True)
@@ -109,7 +113,7 @@ def create_user_async_subagent_middleware(
             "last_checked_at": now,
             "last_updated_at": now,
         }
-        _persist_task(task, user_id=user_id, sandbox_id=sandbox_id)
+        _persist_task(task, user_id=user_id, sandbox_id=current_sandbox_id)
         return Command(update={
             "messages": [ToolMessage(
                 f"Launched async subagent. task_id: {task_id}",
@@ -128,16 +132,17 @@ def create_user_async_subagent_middleware(
         try:
             thread = await async_client.threads.create(metadata={"user_id": user_id})
             task_id = thread["thread_id"]
+            current_sandbox_id = sandbox_backend.id
             run = await async_client.runs.create(
                 thread_id=task_id,
                 assistant_id=graph_id,
                 input={"messages": [{"role": "user", "content": description}]},
                 config=_run_config(
                     user_id=user_id,
-                    sandbox_id=sandbox_id,
+                    sandbox_id=current_sandbox_id,
                     task_id=task_id,
                 ),
-                metadata={"user_id": user_id, "sandbox_id": sandbox_id},
+                metadata={"user_id": user_id, "sandbox_id": current_sandbox_id},
             )
         except Exception as exc:
             logger.warning("Failed to launch user-bound async task", exc_info=True)
@@ -154,7 +159,7 @@ def create_user_async_subagent_middleware(
             "last_checked_at": now,
             "last_updated_at": now,
         }
-        _persist_task(task, user_id=user_id, sandbox_id=sandbox_id)
+        _persist_task(task, user_id=user_id, sandbox_id=current_sandbox_id)
         return Command(update={
             "messages": [ToolMessage(
                 f"Launched async subagent. task_id: {task_id}",
@@ -172,16 +177,17 @@ def create_user_async_subagent_middleware(
         if isinstance(tracked, str):
             return tracked
         try:
+            current_sandbox_id = sandbox_backend.id
             run = sync_client.runs.create(
                 thread_id=tracked["thread_id"],
                 assistant_id=graph_id,
                 input={"messages": [{"role": "user", "content": message}]},
                 config=_run_config(
                     user_id=user_id,
-                    sandbox_id=sandbox_id,
+                    sandbox_id=current_sandbox_id,
                     task_id=tracked["task_id"],
                 ),
-                metadata={"user_id": user_id, "sandbox_id": sandbox_id},
+                metadata={"user_id": user_id, "sandbox_id": current_sandbox_id},
                 multitask_strategy="interrupt",
             )
         except Exception as exc:
@@ -192,7 +198,7 @@ def create_user_async_subagent_middleware(
             "status": "running",
             "last_updated_at": _now(),
         }
-        _persist_task(task, user_id=user_id, sandbox_id=sandbox_id)
+        _persist_task(task, user_id=user_id, sandbox_id=current_sandbox_id)
         return Command(update={
             "messages": [ToolMessage(
                 f"Updated async subagent. task_id: {tracked['task_id']}",
@@ -210,16 +216,17 @@ def create_user_async_subagent_middleware(
         if isinstance(tracked, str):
             return tracked
         try:
+            current_sandbox_id = sandbox_backend.id
             run = await async_client.runs.create(
                 thread_id=tracked["thread_id"],
                 assistant_id=graph_id,
                 input={"messages": [{"role": "user", "content": message}]},
                 config=_run_config(
                     user_id=user_id,
-                    sandbox_id=sandbox_id,
+                    sandbox_id=current_sandbox_id,
                     task_id=tracked["task_id"],
                 ),
-                metadata={"user_id": user_id, "sandbox_id": sandbox_id},
+                metadata={"user_id": user_id, "sandbox_id": current_sandbox_id},
                 multitask_strategy="interrupt",
             )
         except Exception as exc:
@@ -230,7 +237,7 @@ def create_user_async_subagent_middleware(
             "status": "running",
             "last_updated_at": _now(),
         }
-        _persist_task(task, user_id=user_id, sandbox_id=sandbox_id)
+        _persist_task(task, user_id=user_id, sandbox_id=current_sandbox_id)
         return Command(update={
             "messages": [ToolMessage(
                 f"Updated async subagent. task_id: {tracked['task_id']}",

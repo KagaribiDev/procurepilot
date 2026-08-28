@@ -290,7 +290,7 @@ async def create_main_agent(
         # 8. 异步分析任务：由后端签名并绑定当前用户私有沙箱
         create_user_async_subagent_middleware(
             user_id=user_id,
-            sandbox_id=sandbox_backend.id,
+            sandbox_backend=sandbox_backend,
             url=ASYNC_ANALYST_URL,
             graph_id=ASYNC_ANALYST_GRAPH_ID,
         ),
